@@ -112,89 +112,91 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    // Fallback: read from localStorage directly if context not available
-    // This handles the case where MFEs are loaded but context isn't shared
-    const [authState, setAuthState] = React.useState(() => {
-      const storedToken = localStorage.getItem("auth_token");
-      const storedUser = localStorage.getItem("auth_user");
-      return {
-        user: storedUser ? JSON.parse(storedUser) : null,
-        token: storedToken ? { accessToken: storedToken } : null,
-        isAuthenticated: !!storedToken,
-        isLoading: false,
-      };
-    });
 
-    React.useEffect(() => {
-      const handleAuthLogin = (event: Event) => {
-        const customEvent = event as CustomEvent<{ user: User; token: Token }>;
-        const { user, token } = customEvent.detail;
-        setAuthState({
-          user,
-          token,
-          isAuthenticated: true,
-          isLoading: false,
-        });
-      };
-
-      const handleAuthLogout = () => {
-        setAuthState({
-          user: null,
-          token: null,
-          isAuthenticated: false,
-          isLoading: false,
-        });
-      };
-
-      window.addEventListener("auth:login", handleAuthLogin);
-      window.addEventListener("auth:logout", handleAuthLogout);
-
-      return () => {
-        window.removeEventListener("auth:login", handleAuthLogin);
-        window.removeEventListener("auth:logout", handleAuthLogout);
-      };
-    }, []);
-    
+  // Fallback state when context is not available (e.g. MFEs without AuthProvider).
+  // Hooks must be called unconditionally to comply with Rules of Hooks.
+  const [fallbackState, setFallbackState] = useState<AuthState>(() => {
+    const storedToken = localStorage.getItem("auth_token");
+    const storedUser = localStorage.getItem("auth_user");
     return {
-      ...authState,
-      login: async (email: string, password: string) => {
-        const mockUser = {
-          id: "1",
-          email,
-          name: email.split("@")[0],
-          role: "user",
-        };
-        const mockToken = {
-          accessToken: "mock_token_" + Date.now(),
-        };
-        localStorage.setItem("auth_token", mockToken.accessToken);
-        localStorage.setItem("auth_user", JSON.stringify(mockUser));
-        window.dispatchEvent(new CustomEvent("auth:login", { detail: { user: mockUser, token: mockToken } }));
-        setAuthState({
-          user: mockUser,
-          token: mockToken,
-          isAuthenticated: true,
-          isLoading: false,
-        });
-      },
-      logout: () => {
-        localStorage.removeItem("auth_token");
-        localStorage.removeItem("auth_user");
-        window.dispatchEvent(new CustomEvent("auth:logout"));
-        setAuthState({
-          user: null,
-          token: null,
-          isAuthenticated: false,
-          isLoading: false,
-        });
-      },
-      updateUser: (user: User) => {
-        localStorage.setItem("auth_user", JSON.stringify(user));
-        window.dispatchEvent(new CustomEvent("auth:update", { detail: { user } }));
-        setAuthState((prev) => ({ ...prev, user }));
-      },
+      user: storedUser ? JSON.parse(storedUser) : null,
+      token: storedToken ? { accessToken: storedToken } : null,
+      isAuthenticated: !!storedToken,
+      isLoading: false,
     };
-  }
-  return context;
+  });
+
+  useEffect(() => {
+    if (context) return; // No need for listeners when using context
+
+    const handleAuthLogin = (event: Event) => {
+      const customEvent = event as CustomEvent<{ user: User; token: Token }>;
+      const { user, token } = customEvent.detail;
+      setFallbackState({
+        user,
+        token,
+        isAuthenticated: true,
+        isLoading: false,
+      });
+    };
+
+    const handleAuthLogout = () => {
+      setFallbackState({
+        user: null,
+        token: null,
+        isAuthenticated: false,
+        isLoading: false,
+      });
+    };
+
+    window.addEventListener("auth:login", handleAuthLogin);
+    window.addEventListener("auth:logout", handleAuthLogout);
+
+    return () => {
+      window.removeEventListener("auth:login", handleAuthLogin);
+      window.removeEventListener("auth:logout", handleAuthLogout);
+    };
+  }, [context]);
+
+  if (context) return context;
+
+  return {
+    ...fallbackState,
+    login: async (email: string, password: string) => {
+      const mockUser = {
+        id: "1",
+        email,
+        name: email.split("@")[0],
+        role: "user",
+      };
+      const mockToken = {
+        accessToken: "mock_token_" + Date.now(),
+      };
+      localStorage.setItem("auth_token", mockToken.accessToken);
+      localStorage.setItem("auth_user", JSON.stringify(mockUser));
+      window.dispatchEvent(new CustomEvent("auth:login", { detail: { user: mockUser, token: mockToken } }));
+      setFallbackState({
+        user: mockUser,
+        token: mockToken,
+        isAuthenticated: true,
+        isLoading: false,
+      });
+    },
+    logout: () => {
+      localStorage.removeItem("auth_token");
+      localStorage.removeItem("auth_user");
+      window.dispatchEvent(new CustomEvent("auth:logout"));
+      setFallbackState({
+        user: null,
+        token: null,
+        isAuthenticated: false,
+        isLoading: false,
+      });
+    },
+    updateUser: (user: User) => {
+      localStorage.setItem("auth_user", JSON.stringify(user));
+      window.dispatchEvent(new CustomEvent("auth:update", { detail: { user } }));
+      setFallbackState((prev) => ({ ...prev, user }));
+    },
+  };
 };
