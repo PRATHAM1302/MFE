@@ -1,0 +1,33 @@
+{
+  "name": "mfe-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "powershell -ExecutionPolicy Bypass -File ./dev.ps1",
+    "start": "npm run dev",
+    "start:all": "npm run dev",
+    "build:mfe": "npm run build:auth && npm run build:dashboard && npm run build:loans",
+    "build:auth": "cd apps/auth-mfe && node ../../node_modules/vite/bin/vite.js build",
+    "build:dashboard": "cd apps/dashboard-mfe && node ../../node_modules/vite/bin/vite.js build",
+    "build:loans": "cd apps/loans-mfe && node ../../node_modules/vite/bin/vite.js build",
+    "dev:shell": "cd apps/shell && node ../../node_modules/vite/bin/vite.js --port 3000",
+    "preview:auth": "cd apps/auth-mfe && node ../../node_modules/vite/bin/vite.js preview --port 3001 --host",
+    "preview:dashboard": "cd apps/dashboard-mfe && node ../../node_modules/vite/bin/vite.js preview --port 3002 --host",
+    "preview:loans": "cd apps/loans-mfe && node ../../node_modules/vite/bin/vite.js preview --port 3003 --host",
+    "dev:auth": "cd apps/auth-mfe && node ../../node_modules/vite/bin/vite.js --port 3001",
+    "dev:dashboard": "cd apps/dashboard-mfe && node ../../node_modules/vite/bin/vite.js --port 3002",
+    "dev:loans": "cd apps/loans-mfe && node ../../node_modules/vite/bin/vite.js --port 3003",
+    "build": "npm run build --workspaces",
+    "lint": "npm run lint --workspaces"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.6.0"
+  }
+}
