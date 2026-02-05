@@ -237,8 +237,8 @@ const LoansRoutes: React.FC = () => {
   return (
     <Routes>
       <Route path="/" element={<LoansList />} />
-      <Route path="/:id" element={<LoanDetails />} />
       <Route path="/apply" element={<ApplyLoan />} />
+      <Route path="/:id" element={<LoanDetails />} />
     </Routes>
   );
 };
